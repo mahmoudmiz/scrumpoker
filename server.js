@@ -38,7 +38,9 @@ function createRoom() {
     users: new Map(),
     votes: new Map(),
     revealed: false,
-    lastActivity: Date.now()
+    lastActivity: Date.now(),
+    timerStart: Date.now(),
+    timerVersion: 0
   };
   rooms.set(id, room);
   return room;
@@ -56,7 +58,9 @@ function serializeRoom(room) {
     votes,
     votedUserIds: Array.from(room.votes.keys()),
     revealed: room.revealed,
-    ownerName: room.ownerName || null
+    ownerName: room.ownerName || null,
+    timerElapsed: Math.floor((Date.now() - room.timerStart) / 1000),
+    timerVersion: room.timerVersion
   };
 }
 
@@ -146,6 +150,8 @@ io.on("connection", (socket) => {
     }
     room.revealed = false;
     room.votes.clear();
+    room.timerStart = Date.now();
+    room.timerVersion += 1;
     reply(ack, { ok: true });
     broadcastRoom(room);
   });

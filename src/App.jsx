@@ -23,6 +23,30 @@ function navigate(to, setPath) {
   setPath(to);
 }
 
+function useTimer(serverElapsed, version, paused) {
+  const baseRef = useRef({ serverVal: 0, localStart: Date.now() });
+  const [elapsed, setElapsed] = useState(serverElapsed || 0);
+
+  useEffect(() => {
+    baseRef.current = { serverVal: serverElapsed || 0, localStart: Date.now() };
+    setElapsed(serverElapsed || 0);
+  }, [serverElapsed, version]);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => {
+      const { serverVal, localStart } = baseRef.current;
+      const localDelta = Math.floor((Date.now() - localStart) / 1000);
+      setElapsed(serverVal + localDelta);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [paused, version]);
+
+  const mins = String(Math.floor(elapsed / 60)).padStart(2, "0");
+  const secs = String(elapsed % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
 function Home({ onCreate, setPath }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
@@ -147,6 +171,7 @@ function Room({ roomId, onBack }) {
   const votedUserIds = state?.votedUserIds || [];
   const revealed = state?.revealed || false;
   const isOwner = state?.ownerName === name;
+  const timer = useTimer(state?.timerElapsed, state?.timerVersion, revealed);
 
   if (joining) {
     return (
@@ -166,7 +191,7 @@ function Room({ roomId, onBack }) {
       <div className="room-header">
         <div>
           <h1>Room {roomId}</h1>
-          <p>{revealed ? "Votes revealed" : "Voting in progress"}</p>
+          <p>{revealed ? "Votes revealed" : "Voting in progress"} <span className="timer">{timer}</span></p>
         </div>
         <div className="room-actions">
           <button
@@ -293,6 +318,15 @@ export default function App() {
 
   return (
     <div className="app">
+      <nav className="top-nav">
+        <a className="nav-brand" href="/" onClick={(e) => { e.preventDefault(); navigate("/", setPath); }}>
+          HD Scrum Poker
+        </a>
+        <p className="nav-tagline">
+          Set up your planning poker in seconds, start estimating story points now
+        </p>
+      </nav>
+      <main className="app-content">
       {!roomId ? (
         <Home
           setPath={setPath}
@@ -328,6 +362,7 @@ export default function App() {
           }}
         />
       )}
+      </main>
     </div>
   );
 }
