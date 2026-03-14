@@ -172,6 +172,9 @@ function Room({ roomId, onBack }) {
   const revealed = state?.revealed || false;
   const isOwner = state?.ownerName === name;
   const timer = useTimer(state?.timerElapsed, state?.timerVersion, revealed);
+  const ticketTitle = state?.ticketTitle || "";
+  const [titleDraft, setTitleDraft] = useState("");
+  const [editingTitle, setEditingTitle] = useState(false);
 
   if (joining) {
     return (
@@ -192,6 +195,37 @@ function Room({ roomId, onBack }) {
         <div>
           <h1>Room {roomId}</h1>
           <p>{revealed ? "Votes revealed" : "Voting in progress"} <span className="timer">{timer}</span></p>
+          {isOwner && !editingTitle && (
+            <button className="title-btn" onClick={() => { setTitleDraft(ticketTitle); setEditingTitle(true); }}>
+              {ticketTitle || "Add ticket title..."}
+            </button>
+          )}
+          {isOwner && editingTitle && (
+            <form className="title-form" onSubmit={(e) => {
+              e.preventDefault();
+              socket.emit("room:title", { title: titleDraft }, (res) => {
+                if (res?.error) { setError(res.error); return; }
+                setEditingTitle(false);
+              });
+            }}>
+              <input
+                className="title-input"
+                placeholder="e.g. JIRA-123 Login page redesign"
+                value={titleDraft}
+                maxLength={100}
+                autoFocus
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Escape") setEditingTitle(false); }}
+              />
+              <button type="submit" className="primary">Set</button>
+            </form>
+          )}
+          {!isOwner && ticketTitle && (
+            <div className="ticket-title">
+              <span className="ticket-label">Estimating</span>
+              {ticketTitle}
+            </div>
+          )}
         </div>
         <div className="room-actions">
           <button
