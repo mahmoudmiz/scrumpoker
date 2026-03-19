@@ -172,9 +172,6 @@ function Room({ roomId, onBack }) {
   const revealed = state?.revealed || false;
   const isOwner = state?.ownerName === name;
   const timer = useTimer(state?.timerElapsed, state?.timerVersion, revealed);
-  const ticketTitle = state?.ticketTitle || "";
-  const [titleDraft, setTitleDraft] = useState("");
-  const [editingTitle, setEditingTitle] = useState(false);
 
   if (joining) {
     return (
@@ -195,37 +192,6 @@ function Room({ roomId, onBack }) {
         <div>
           <h1>Room {roomId}</h1>
           <p>{revealed ? "Votes revealed" : "Voting in progress"} <span className="timer">{timer}</span></p>
-          {isOwner && !editingTitle && (
-            <button className="title-btn" onClick={() => { setTitleDraft(ticketTitle); setEditingTitle(true); }}>
-              {ticketTitle || "Add ticket title..."}
-            </button>
-          )}
-          {isOwner && editingTitle && (
-            <form className="title-form" onSubmit={(e) => {
-              e.preventDefault();
-              socket.emit("room:title", { title: titleDraft }, (res) => {
-                if (res?.error) { setError(res.error); return; }
-                setEditingTitle(false);
-              });
-            }}>
-              <input
-                className="title-input"
-                placeholder="e.g. JIRA-123 Login page redesign"
-                value={titleDraft}
-                maxLength={100}
-                autoFocus
-                onChange={(e) => setTitleDraft(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Escape") setEditingTitle(false); }}
-              />
-              <button type="submit" className="primary">Set</button>
-            </form>
-          )}
-          {!isOwner && ticketTitle && (
-            <div className="ticket-title">
-              <span className="ticket-label">Estimating</span>
-              {ticketTitle}
-            </div>
-          )}
         </div>
         <div className="room-actions">
           <button
@@ -269,7 +235,6 @@ function Room({ roomId, onBack }) {
         const avg = values.reduce((a, b) => a + b, 0) / values.length;
         const min = Math.min(...values);
         const max = Math.max(...values);
-        const allSame = values.every((v) => v === values[0]);
         return (
           <section className="panel stats">
             <h2>Results</h2>
@@ -279,7 +244,6 @@ function Room({ roomId, onBack }) {
               <div className="stat"><span className="stat-label">Max</span><span className="stat-value">{max}</span></div>
               <div className="stat"><span className="stat-label">Votes</span><span className="stat-value">{values.length}</span></div>
             </div>
-            {allSame && <p className="consensus">Consensus reached!</p>}
           </section>
         );
       })()}
@@ -313,17 +277,18 @@ function Room({ roomId, onBack }) {
         <section className="panel actions">
           <button
             className="primary"
-            onClick={() =>
-              socket.emit("room:reveal", (res) => {
+            onClick={() => {
+              const event = revealed ? "room:hide" : "room:reveal";
+              socket.emit(event, (res) => {
                 if (res?.error) {
                   setError(res.error);
                   return;
                 }
                 setError("");
-              })
-            }
+              });
+            }}
           >
-            Reveal
+            {revealed ? "Hide" : "Reveal"}
           </button>
           <button
             onClick={() =>
@@ -354,7 +319,7 @@ export default function App() {
     <div className="app">
       <nav className="top-nav">
         <a className="nav-brand" href="/" onClick={(e) => { e.preventDefault(); navigate("/", setPath); }}>
-          HD Scrum Poker
+        Scrum Poker
         </a>
         <p className="nav-tagline">
           Set up your planning poker in seconds, start estimating story points now

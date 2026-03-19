@@ -40,8 +40,7 @@ function createRoom() {
     revealed: false,
     lastActivity: Date.now(),
     timerStart: Date.now(),
-    timerVersion: 0,
-    ticketTitle: ""
+    timerVersion: 0
   };
   rooms.set(id, room);
   return room;
@@ -61,8 +60,7 @@ function serializeRoom(room) {
     revealed: room.revealed,
     ownerName: room.ownerName || null,
     timerElapsed: Math.floor((Date.now() - room.timerStart) / 1000),
-    timerVersion: room.timerVersion,
-    ticketTitle: room.ticketTitle
+    timerVersion: room.timerVersion
   };
 }
 
@@ -154,19 +152,18 @@ io.on("connection", (socket) => {
     room.votes.clear();
     room.timerStart = Date.now();
     room.timerVersion += 1;
-    room.ticketTitle = "";
     reply(ack, { ok: true });
     broadcastRoom(room);
   });
 
-  socket.on("room:title", ({ title } = {}, ack) => {
+  socket.on("room:hide", (ack) => {
     const room = getRoom(socket, ack);
     if (!room) return;
     if (socket.data.name !== room.ownerName) {
-      reply(ack, { error: "Only the room owner can set the title." });
+      reply(ack, { error: "Only the room owner can hide votes." });
       return;
     }
-    room.ticketTitle = String(title || "").trim().slice(0, 100);
+    room.revealed = false;
     reply(ack, { ok: true });
     broadcastRoom(room);
   });
