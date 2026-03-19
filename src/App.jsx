@@ -106,7 +106,7 @@ function JoinForm({ roomId, onJoin, error }) {
   );
 }
 
-function Room({ roomId, onBack }) {
+function Room({ roomId, onBack, setPath }) {
   const [state, setState] = useState(null);
   const [error, setError] = useState("");
   const [name, setName] = useState(localStorage.getItem("sp_name") || "");
@@ -125,6 +125,7 @@ function Room({ roomId, onBack }) {
       const { name: savedName, joined } = sessionRef.current;
       if (savedName && joined) {
         socket.emit("room:join", { roomId, name: savedName }, (res) => {
+          if (res?.error) { navigate("/", setPath); return; }
           if (res?.state) setState(res.state);
         });
       }
@@ -147,6 +148,10 @@ function Room({ roomId, onBack }) {
     setError("");
     sessionRef.current.name = displayName;
     socket.emit("room:join", { roomId, name: displayName }, (res) => {
+      if (res?.error === "Room not found.") {
+        navigate("/", setPath);
+        return;
+      }
       if (res?.error) {
         setError(res.error);
         return;
@@ -356,6 +361,7 @@ export default function App() {
       ) : (
         <Room
           roomId={roomId}
+          setPath={setPath}
           onBack={() => {
             navigate("/", setPath);
           }}
