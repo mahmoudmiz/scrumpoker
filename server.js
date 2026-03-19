@@ -176,11 +176,10 @@ io.on("connection", (socket) => {
     }
     room.users.delete(socket.id);
     room.votes.delete(socket.id);
-    if (room.users.size === 0) {
-      rooms.delete(roomId);
-      return;
+    room.lastActivity = Date.now();
+    if (room.users.size > 0) {
+      broadcastRoom(room);
     }
-    broadcastRoom(room);
   });
 });
 
